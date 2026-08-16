@@ -7,7 +7,7 @@ import { Premium } from './pages/Premium'
 export type Route = '/' | '/essentiel' | '/premium' | '/comparison'
 
 const currentRoute = (): Route => {
-  const path = window.location.pathname
+  const path = window.location.hash.slice(1) || '/'
   return ['/', '/essentiel', '/premium', '/comparison'].includes(path) ? path as Route : '/'
 }
 
@@ -25,7 +25,7 @@ export function App() {
     if (next === route) return
     setVisible(false)
     window.setTimeout(() => {
-      window.history.pushState({}, '', next)
+      window.history.pushState({}, '', `#${next}`)
       setRoute(next)
       window.scrollTo(0, 0)
       setVisible(true)
