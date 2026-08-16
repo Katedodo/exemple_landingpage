@@ -111,7 +111,29 @@ export function Premium({ navigate }: { navigate: (r: Route) => void }) {
   const statsRef=useRef<HTMLElement>(null)
   useEffect(()=>{ const onScroll=()=>setScrolled(window.scrollY>80); window.addEventListener('scroll',onScroll,{passive:true}); return()=>window.removeEventListener('scroll',onScroll)},[])
   useEffect(()=>{document.body.classList.toggle('premium-menu-open',menu);return()=>document.body.classList.remove('premium-menu-open')},[menu])
-  useEffect(()=>{const section=statsRef.current;if(!section)return;let frame=0;let started=false;const observer=new IntersectionObserver(([entry])=>{if(!entry.isIntersecting||started)return;started=true;const start=performance.now(),targets=statsData.map(item=>Number(item.value));const tick=(now:number)=>{const progress=Math.min(1,(now-start)/1400),eased=1-Math.pow(1-progress,3);setStatCounts(targets.map(value=>Math.round(value*eased)));if(progress<1)frame=requestAnimationFrame(tick)};frame=requestAnimationFrame(tick);observer.disconnect()},{threshold:.22});observer.observe(section);return()=>{observer.disconnect();if(frame)cancelAnimationFrame(frame)}},[])
+  useEffect(()=>{
+    const section=statsRef.current
+    if(!section)return
+    let frame=0,running=false
+    const targets=statsData.map(item=>Number(item.value))
+    const startCounting=()=>{
+      if(running)return
+      running=true
+      const start=performance.now()
+      const tick=(now:number)=>{
+        const progress=Math.min(1,(now-start)/1400),eased=1-Math.pow(1-progress,3)
+        setStatCounts(targets.map(value=>Math.round(value*eased)))
+        if(progress<1)frame=requestAnimationFrame(tick)
+      }
+      frame=requestAnimationFrame(tick)
+    }
+    const observer=new IntersectionObserver(([entry])=>{
+      if(entry.intersectionRatio>=.4)startCounting()
+      if(entry.intersectionRatio<.08){running=false;setStatCounts([0,0,0,0]);if(frame)cancelAnimationFrame(frame)}
+    },{threshold:[.08,.4]})
+    observer.observe(section)
+    return()=>{observer.disconnect();if(frame)cancelAnimationFrame(frame)}
+  },[])
   useEffect(()=>{
     const site = document.querySelector<HTMLElement>('.premium-site')
     let frame = 0
